@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head lang="en">
+    <title>DualSense Battery Settings</title>
+    <meta charset="utf-8" />
+    <script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+</head>
+
+<body>
+    <sdpi-item label="Device">
+        <select id="device-select" style="width:100%">
+            <option value="0">Loading...</option>
+        </select>
+    </sdpi-item>
+
+    <sdpi-item>
+        <sdpi-button id="refresh-btn">Refresh Devices</sdpi-button>
+    </sdpi-item>
+
+    <script>
+        let currentDeviceIndex = 0;
+
+        function sendToPlugin(payload) {
+            const event = new CustomEvent("sendToPlugin", { detail: payload });
+            document.dispatchEvent(event);
+            // Use the sdpi-components built-in $PI if available
+            if (typeof $PI !== "undefined") {
+                $PI.sendToPlugin(payload);
+            }
+        }
+
+        function requestDevices() {
+            if (typeof $PI !== "undefined") {
+                $PI.sendToPlugin({ event: "getDevices" });
+            }
+        }
+
+        function populateDevices(devices, selectedIndex) {
+            const select = document.getElementById("device-select");
+            select.innerHTML = "";
+
+            if (!devices || devices.length === 0) {
+                select.innerHTML = '<option value="0">No DualSense found</option>';
+                return;
+            }
+
+            devices.forEach((device, index) => {
+                const option = document.createElement("option");
+                option.value = String(index);
+                option.textContent = device.battery !== null
+                    ? `${device.name} (${device.battery}%)`
+                    : device.name;
+                select.appendChild(option);
+            });
+
+            select.value = String(selectedIndex ?? currentDeviceIndex ?? 0);
+        }
+
+        document.getElementById("device-select").addEventListener("change", function () {
+            currentDeviceIndex = parseInt(this.value);
+            if (typeof $PI !== "undefined") {
+                $PI.getSettings(settings => {
+                    $PI.setSettings({ ...settings, deviceIndex: currentDeviceIndex });
+                });
+            }
+        });
+
+        document.getElementById("refresh-btn").addEventListener("click", requestDevices);
+
+        // sdpi-components v4 lifecycle
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof sdpiComponents !== "undefined") {
+                sdpiComponents.streamDeckClient.onConnected(({ actionInfo }) => {
+                    const settings = actionInfo?.payload?.settings ?? {};
+                    currentDeviceIndex = settings.deviceIndex ?? 0;
+                    requestDevices();
+                });
+
+                sdpiComponents.streamDeckClient.onSendToPropertyInspector(({ payload }) => {
+                    if (payload.devices) {
+                        populateDevices(payload.devices, currentDeviceIndex);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

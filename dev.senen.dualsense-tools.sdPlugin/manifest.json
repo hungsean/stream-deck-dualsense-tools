@@ -4,6 +4,22 @@
 	"Author": "senen",
 	"Actions": [
 		{
+			"Name": "DualSense Battery",
+			"UUID": "dev.senen.dualsense-tools.battery",
+			"Icon": "imgs/actions/battery/icon",
+			"Tooltip": "Displays the DualSense controller battery level.",
+			"PropertyInspectorPath": "ui/dualsense-battery.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/battery/key",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
 			"Name": "Counter",
 			"UUID": "dev.senen.dualsense-tools.increment",
 			"Icon": "imgs/actions/counter/icon",
