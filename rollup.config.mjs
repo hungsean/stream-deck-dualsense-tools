@@ -13,6 +13,7 @@ const sdPlugin = "dev.senen.dualsense-tools.sdPlugin";
  */
 const config = {
 	input: "src/plugin.ts",
+	external: ["node-hid"],
 	output: {
 		file: `${sdPlugin}/bin/plugin.js`,
 		sourcemap: isWatching,
