@@ -46,6 +46,18 @@ function parseBatteryLevel(data: Buffer): number | null {
 	return Math.min(level * 10, 100);
 }
 
+/**
+ * Send feature report 0x05 to trigger DualSense BT full-report mode (0x31, 78 bytes).
+ * Without this, macOS only forwards the short 0x01 (10-byte) report with no battery info.
+ */
+function triggerBtFullReportMode(device: any): void {
+	try {
+		device.getFeatureReport(0x05, 41);
+	} catch (_) {
+		// ignore — device may not support it
+	}
+}
+
 function connectDevice() {
 	if (hidDevice) return;
 
@@ -62,6 +74,11 @@ function connectDevice() {
 
 		const device = new HID(gamepad.path);
 		device.on("data", (data: Buffer) => {
+			if (data.length <= 10) {
+				// BT short report — trigger full-report mode to get 0x31 (78-byte) reports
+				triggerBtFullReportMode(device);
+				return;
+			}
 			const level = parseBatteryLevel(data);
 			if (level !== null) batteryLevel = level;
 		});
